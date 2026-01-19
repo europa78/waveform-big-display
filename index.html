@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waveform Audio Editor</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>Waveform Audio Editor</h1>
+            <div class="file-controls">
+                <button id="loadFileBtn" class="btn btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    Load Audio
+                </button>
+                <input type="file" id="fileInput" accept="audio/*" hidden>
+                <span id="fileName" class="file-name">No file loaded</span>
+            </div>
+        </header>
+
+        <main class="editor-main">
+            <!-- Waveform Display Section -->
+            <section class="waveform-section">
+                <div class="waveform-header">
+                    <div class="time-display">
+                        <span id="currentTime">0:00.000</span>
+                        <span class="separator">/</span>
+                        <span id="totalTime">0:00.000</span>
+                    </div>
+                    <div class="zoom-controls">
+                        <button id="zoomOut" class="btn btn-icon" title="Zoom Out">−</button>
+                        <span id="zoomLevel">100%</span>
+                        <button id="zoomIn" class="btn btn-icon" title="Zoom In">+</button>
+                        <button id="zoomFit" class="btn btn-small">Fit</button>
+                    </div>
+                </div>
+
+                <div class="waveform-container" id="waveformContainer">
+                    <canvas id="waveformCanvas"></canvas>
+                    <canvas id="overlayCanvas"></canvas>
+                    <div class="marker start-marker" id="startMarker">
+                        <div class="marker-handle"></div>
+                        <div class="marker-line"></div>
+                        <span class="marker-label">S</span>
+                    </div>
+                    <div class="marker end-marker" id="endMarker">
+                        <div class="marker-handle"></div>
+                        <div class="marker-line"></div>
+                        <span class="marker-label">E</span>
+                    </div>
+                    <div class="playhead" id="playhead"></div>
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-zone-content">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            <p>Drop audio file here or click "Load Audio"</p>
+                            <p class="supported-formats">Supports: WAV, MP3, OGG, FLAC, AIFF</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timeline-ruler" id="timelineRuler">
+                    <canvas id="rulerCanvas"></canvas>
+                </div>
+            </section>
+
+            <!-- Controls Panel -->
+            <section class="controls-panel">
+                <!-- Transport Controls -->
+                <div class="control-group transport-controls">
+                    <h3>Transport</h3>
+                    <div class="transport-buttons">
+                        <button id="stopBtn" class="btn btn-transport" title="Stop (Space)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="6" y="6" width="12" height="12" rx="1"/>
+                            </svg>
+                        </button>
+                        <button id="playBtn" class="btn btn-transport btn-play" title="Play (Space)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <polygon points="6,4 20,12 6,20"/>
+                            </svg>
+                        </button>
+                        <button id="loopBtn" class="btn btn-transport" title="Loop (L)">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="17 1 21 5 17 9"/>
+                                <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                                <polyline points="7 23 3 19 7 15"/>
+                                <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="playback-info">
+                        <label>
+                            <input type="checkbox" id="snapToMarkers">
+                            Snap to markers
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Markers Controls -->
+                <div class="control-group markers-controls">
+                    <h3>Selection Markers</h3>
+                    <div class="marker-inputs">
+                        <div class="input-group">
+                            <label for="startTime">Start</label>
+                            <input type="text" id="startTime" value="0:00.000" class="time-input">
+                        </div>
+                        <div class="input-group">
+                            <label for="endTime">End</label>
+                            <input type="text" id="endTime" value="0:00.000" class="time-input">
+                        </div>
+                    </div>
+                    <div class="marker-buttons">
+                        <button id="setStartBtn" class="btn btn-small">Set Start</button>
+                        <button id="setEndBtn" class="btn btn-small">Set End</button>
+                        <button id="resetMarkersBtn" class="btn btn-small">Reset</button>
+                    </div>
+                </div>
+
+                <!-- Hit Points -->
+                <div class="control-group hitpoints-controls">
+                    <h3>Hit Points</h3>
+                    <div class="hitpoint-settings">
+                        <div class="input-group">
+                            <label for="sensitivity">Sensitivity</label>
+                            <input type="range" id="sensitivity" min="0" max="100" value="50">
+                            <span id="sensitivityValue">50%</span>
+                        </div>
+                        <div class="input-group">
+                            <label for="threshold">Threshold</label>
+                            <input type="range" id="threshold" min="0" max="100" value="30">
+                            <span id="thresholdValue">30%</span>
+                        </div>
+                    </div>
+                    <div class="hitpoint-buttons">
+                        <button id="detectHitpointsBtn" class="btn btn-primary">Detect Hit Points</button>
+                        <button id="clearHitpointsBtn" class="btn btn-small">Clear</button>
+                    </div>
+                    <div class="hitpoint-info">
+                        <span id="hitpointCount">0 hit points detected</span>
+                    </div>
+                </div>
+
+                <!-- ADSR Envelope -->
+                <div class="control-group adsr-controls">
+                    <h3>ADSR Envelope</h3>
+                    <div class="adsr-visual">
+                        <canvas id="adsrCanvas" width="280" height="100"></canvas>
+                    </div>
+                    <div class="adsr-sliders">
+                        <div class="adsr-slider">
+                            <label for="attack">A</label>
+                            <input type="range" id="attack" min="0" max="2000" value="10" orient="vertical">
+                            <span id="attackValue">10ms</span>
+                        </div>
+                        <div class="adsr-slider">
+                            <label for="decay">D</label>
+                            <input type="range" id="decay" min="0" max="2000" value="100" orient="vertical">
+                            <span id="decayValue">100ms</span>
+                        </div>
+                        <div class="adsr-slider">
+                            <label for="sustain">S</label>
+                            <input type="range" id="sustain" min="0" max="100" value="70" orient="vertical">
+                            <span id="sustainValue">70%</span>
+                        </div>
+                        <div class="adsr-slider">
+                            <label for="release">R</label>
+                            <input type="range" id="release" min="0" max="3000" value="200" orient="vertical">
+                            <span id="releaseValue">200ms</span>
+                        </div>
+                    </div>
+                    <label class="adsr-toggle">
+                        <input type="checkbox" id="adsrEnabled">
+                        Enable ADSR
+                    </label>
+                </div>
+
+                <!-- Filters -->
+                <div class="control-group filter-controls">
+                    <h3>Filters</h3>
+                    <div class="filter-section">
+                        <div class="filter-header">
+                            <label>
+                                <input type="checkbox" id="lpfEnabled">
+                                Low Pass Filter
+                            </label>
+                        </div>
+                        <div class="filter-params">
+                            <div class="input-group">
+                                <label for="lpfFreq">Cutoff</label>
+                                <input type="range" id="lpfFreq" min="100" max="20000" value="20000">
+                                <span id="lpfFreqValue">20kHz</span>
+                            </div>
+                            <div class="input-group">
+                                <label for="lpfQ">Resonance</label>
+                                <input type="range" id="lpfQ" min="0.1" max="20" value="1" step="0.1">
+                                <span id="lpfQValue">1.0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="filter-section">
+                        <div class="filter-header">
+                            <label>
+                                <input type="checkbox" id="hpfEnabled">
+                                High Pass Filter
+                            </label>
+                        </div>
+                        <div class="filter-params">
+                            <div class="input-group">
+                                <label for="hpfFreq">Cutoff</label>
+                                <input type="range" id="hpfFreq" min="20" max="10000" value="20">
+                                <span id="hpfFreqValue">20Hz</span>
+                            </div>
+                            <div class="input-group">
+                                <label for="hpfQ">Resonance</label>
+                                <input type="range" id="hpfQ" min="0.1" max="20" value="1" step="0.1">
+                                <span id="hpfQValue">1.0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Output -->
+                <div class="control-group output-controls">
+                    <h3>Output</h3>
+                    <div class="input-group">
+                        <label for="masterVolume">Volume</label>
+                        <input type="range" id="masterVolume" min="0" max="100" value="80">
+                        <span id="volumeValue">80%</span>
+                    </div>
+                    <div class="meter-container">
+                        <div class="meter" id="meterLeft">
+                            <div class="meter-fill"></div>
+                        </div>
+                        <div class="meter" id="meterRight">
+                            <div class="meter-fill"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <div class="status-bar">
+                <span id="status">Ready</span>
+                <span id="sampleInfo"></span>
+            </div>
+            <div class="keyboard-shortcuts">
+                <span>Space: Play/Stop</span>
+                <span>L: Loop</span>
+                <span>S: Set Start</span>
+                <span>E: Set End</span>
+            </div>
+        </footer>
+    </div>
+
+    <script src="audio-engine.js"></script>
+    <script src="waveform-renderer.js"></script>
+    <script src="hit-detection.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
